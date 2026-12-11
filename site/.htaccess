@@ -1,0 +1,62 @@
+# Tourope static site — Apache configuration
+
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+AddDefaultCharset UTF-8
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# Drop "www." (works on any host, so a staging copy is not sent to the live site)
+RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L,NE]
+
+# Force https. Uncomment once the SSL certificate is active.
+# (Behind a proxy/CDN that terminates SSL, use its own "always HTTPS" option instead.)
+# RewriteCond %{HTTPS} off
+# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L,NE]
+
+# Same favicon the WordPress site served
+RewriteRule ^favicon\.ico$ /assets/uploads/2022/11/cropped-cropped-tou-logo-32x32.jpg [R=302,L]
+
+# Old WordPress search  /?s=term  ->  /search/?s=term
+RewriteCond %{QUERY_STRING} (^|&)s=
+RewriteRule ^(index\.php)?$ /search/ [R=301,L]
+
+# Removed WooCommerce pages and author archive -> home
+RewriteRule ^(index\.php/)?(magaza|sepet|odeme|hesabim|author)(/.*)?$ / [R=301,L]
+
+# Old feeds / API / admin endpoints no longer exist
+RewriteRule ^(index\.php/)?(feed|comments/feed|wp-json)(/.*)?$ / [R=301,L]
+RewriteRule ^(wp-admin|wp-login\.php|xmlrpc\.php) - [R=404,L]
+
+# Old WordPress XML sitemaps -> new sitemap
+RewriteRule ^(index\.php/)?(wp-sitemap|sitemap_index|[a-z_]+-sitemap)\.xml$ /sitemap.xml [R=301,L]
+
+# Old permalinks  /index.php/foo/  ->  /foo/
+RewriteRule ^index\.php/(.+)$ /$1 [R=301,L]
+
+# Old asset URLs  /wp-content/...  ->  /assets/...
+RewriteRule ^wp-content/(.*)$ /assets/$1 [R=301,L]
+RewriteRule ^wp-includes/(.*)$ /assets/wp-includes/$1 [R=301,L]
+
+# Add the trailing slash to folder URLs
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^(.*[^/])$ /$1/ [R=301,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    <FilesMatch "\.(css|js|jpg|jpeg|png|gif|webp|svg|woff2?|ttf|eot|ico)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+    <FilesMatch "\.(html|json)$">
+        Header set Cache-Control "public, max-age=600"
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml text/xml
+</IfModule>

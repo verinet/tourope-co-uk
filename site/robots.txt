@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /search/
+Disallow: /mail/
+
+Sitemap: https://tourope.co.uk/sitemap.xml

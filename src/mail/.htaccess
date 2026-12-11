@@ -1,0 +1,7 @@
+# Only the form handler may be reached from the web.
+<FilesMatch ".*">
+    Require all denied
+</FilesMatch>
+<Files "send.php">
+    Require all granted
+</Files>
