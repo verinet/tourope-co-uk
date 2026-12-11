@@ -1,7 +1,6 @@
-# HTML
-# Archive your static HTML project and save it with the build record.
-# Add steps that build, run tests, deploy, and more:
-# https://aka.ms/yaml
+# Packages the static website (the site/ folder) as a zip artifact for the release pipeline.
+# The zip contains the web root contents directly (index.html, .htaccess, assets/, mail/ ...),
+# so the release can extract it straight into the server's web root.
 
 trigger:
 - uat
@@ -10,8 +9,21 @@ pool:
   vmImage: ubuntu-latest
 
 steps:
+- checkout: self
+  fetchDepth: 1
+
 - task: ArchiveFiles@2
+  displayName: Zip website (site/)
   inputs:
-    rootFolderOrFile: '$(build.sourcesDirectory)'
+    rootFolderOrFile: '$(Build.SourcesDirectory)/site'
     includeRootFolder: false
+    archiveType: zip
+    archiveFile: '$(Build.ArtifactStagingDirectory)/tourope-site-$(Build.BuildId).zip'
+    replaceExistingArchive: true
+
 - task: PublishBuildArtifacts@1
+  displayName: Publish artifact
+  inputs:
+    PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+    ArtifactName: 'drop'
+    publishLocation: 'Container'
