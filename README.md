@@ -72,3 +72,21 @@ so run them before WordPress is switched off. `tools/build.py` works offline.
 filter data, live sort orders, search/404 templates); the raw page cache itself
 is not kept, so a full rebuild needs a fresh crawl. After WordPress is gone,
 edit `site/` directly.
+
+## Production redirects
+
+Run tools/test-redirects.ps1 from PowerShell for offline checks. The script simulates
+the IIS rule subset in tools/production.web.config against the local site tree.
+It does not exercise a running server.
+
+Apache uses site/.htaccess. IIS requires URL Rewrite 2.x, an unlocked rewrite
+section and a domain-root application. Confirm those prerequisites and preserve
+any existing server web.config, including PHP handlers and application settings.
+Merge rules manually if a web.config already exists on the host. Do not overwrite it.
+For a clean production web root only, set TouropeIisRewriteReady=true on a
+prod build to package the IIS configuration. The current YAML trigger remains uat.
+The IIS rules target https://tourope.co.uk and must not be enabled on test.
+Before release check the artifact includes the intended configuration.
+After release verify /index.php/contact/, /blog and /?s=London return a single
+301 to HTTPS, the final pages return 200, and /index.php/magaza/ returns 410.
+Keep the previous deployment and server configuration for rollback.

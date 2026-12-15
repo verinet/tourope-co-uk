@@ -22,10 +22,12 @@ RewriteRule ^favicon\.ico$ /assets/uploads/2022/11/cropped-cropped-tou-logo-32x3
 
 # Old WordPress search  /?s=term  ->  /search/?s=term
 RewriteCond %{QUERY_STRING} (^|&)s=
-RewriteRule ^(index\.php)?$ /search/ [R=301,L]
+RewriteRule ^(index\.php/?)?$ /search/ [R=301,L]
 
-# Removed WooCommerce pages and author archive -> home
-RewriteRule ^(index\.php/)?(magaza|sepet|odeme|hesabim|author)(/.*)?$ / [R=301,L]
+RewriteRule ^index\.php/?$ / [R=301,L]
+RewriteRule ^(index\.php/)?(magaza|sepet|odeme|hesabim)(/.*)?$ - [G,L]
+RewriteRule ^(index\.php/)?author(/.*)?$ / [R=301,L]
+RewriteRule ^(siteyeni/)?(wp-content|assets)/uploads/2022/11/our-fleet\.pdf$ /our-fleet/ [R=301,L]
 
 # Old feeds / API / admin endpoints no longer exist
 RewriteRule ^(index\.php/)?(feed|comments/feed|wp-json)(/.*)?$ / [R=301,L]
@@ -35,7 +37,8 @@ RewriteRule ^(wp-admin|wp-login\.php|xmlrpc\.php) - [R=404,L]
 RewriteRule ^(index\.php/)?(wp-sitemap|sitemap_index|[a-z_]+-sitemap)\.xml$ /sitemap.xml [R=301,L]
 
 # Old permalinks  /index.php/foo/  ->  /foo/
-RewriteRule ^index\.php/(.+)$ /$1 [R=301,L]
+RewriteCond %{DOCUMENT_ROOT}/$1/index.html -f
+RewriteRule ^index\.php/([a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*)/?$ /$1/ [R=301,L]
 
 # Old asset URLs  /wp-content/...  ->  /assets/...
 RewriteRule ^wp-content/(.*)$ /assets/$1 [R=301,L]

@@ -12,6 +12,13 @@ steps:
 - checkout: self
   fetchDepth: 1
 
+- bash: |
+    set -eu
+    test ! -e site/web.config
+    cp tools/production.web.config site/web.config
+  displayName: Include verified production IIS redirects
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/prod'), eq(variables['TouropeIisRewriteReady'], 'true'))
+
 - task: ArchiveFiles@2
   displayName: Zip website (site/)
   inputs:
