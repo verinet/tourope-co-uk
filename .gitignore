@@ -1,6 +1,11 @@
-# SMTP credentials - never commit. Copy mail/config.example.php to mail/config.php and fill it in.
+# Never commit mail credentials or private enquiry storage
 **/mail/config.php
 
 # Python caches
 __pycache__/
 *.pyc
+
+**/google.json
+**/client_secret*.json
+**/*.sqlite*
+**/.env

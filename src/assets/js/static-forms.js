@@ -75,7 +75,7 @@
     button.disabled = true;
     status.textContent = 'Sending your enquiry…';
     try {
-      const result = await request({method:'POST',body:new FormData(form)});
+      const result = await request({method:'POST',body:new URLSearchParams(new FormData(form))});
       if (result.reference) {
         form.reset();
         form.hidden = true;

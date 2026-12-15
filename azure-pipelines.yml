@@ -34,3 +34,10 @@ steps:
     PathtoPublish: '$(Build.ArtifactStagingDirectory)'
     ArtifactName: 'drop'
     publishLocation: 'Container'
+
+- task: PublishBuildArtifacts@1
+  displayName: Publish private Node service outside website artifact
+  inputs:
+    PathtoPublish: '$(Build.SourcesDirectory)/server'
+    ArtifactName: 'enquiry-service'
+    publishLocation: 'Container'

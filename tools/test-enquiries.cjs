@@ -1,54 +1,71 @@
-// Offline smoke test. PHP 8.2+ with mbstring and pdo_sqlite. No SMTP or live endpoints.
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const {spawn,execFileSync}=require('node:child_process');
-const tmp=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'tu-enquiry-'));
-const root=path.join(tmp,'site'),mail=path.join(root,'mail'),db=path.join(tmp,'private');
-const php=process.env.PHP_EXE||'php';
-const args=process.env.PHP_EXE&&process.platform==='win32'?['-n','-d','extension_dir=ext','-d','extension=pdo_sqlite','-d','extension=mbstring']:[];
-fs.mkdirSync(mail,{recursive:true});fs.mkdirSync(db);
-fs.mkdirSync(path.join(root,'assets/data'),{recursive:true});
-fs.copyFileSync('site/assets/data/tours.json',root+'/assets/data/tours.json');
-for(const file of ['send.php','retry.php','enquiries.php','review.php'])fs.copyFileSync('site/mail/'+file,mail+'/'+file);
-fs.writeFileSync(mail+'/smtp.php',`<?php
-function smtp_send($cfg,$to,$subject,$body,$email,$name) {
- if (!file_exists(__DIR__.'/accept')) throw new Exception('simulated outage');
- file_put_contents(__DIR__.'/fake',$body."\\n",FILE_APPEND);
-}`);
-fs.writeFileSync(mail+'/config.php',`<?php return ['private_dir'=>dirname(__DIR__,2).'/private','enquiry_key'=>str_repeat('t',40),'smtp_secure'=>'tls','to'=>['test@example.invalid'],'allowed_hosts'=>['127.0.0.1'],'max_per_hour'=>4];`);
-const port=18000+Math.floor(Math.random()*12000),origin='http://127.0.0.1:'+port;
-const server=spawn(php,[...args,'-S','127.0.0.1:'+port,'-t',root],{stdio:['ignore','ignore','pipe']});
-let log='';server.stderr.on('data',s=>log+=s);
-async function test(){
- const url=origin+'/mail/send.php';
- let token;
- for(let i=0;i<30;i++){
-   try {const r=await fetch(url);token=(await r.json()).token;break} catch{await new Promise(r=>setTimeout(r,100))}
- }
- assert(token,log);
- const sample={token,name:'Test Guest',email:'test@example.invalid',type:'tour',tour:'london-in-3-days-tour',message:'Five guests',guests:'5',date:'2031-09-01'};
- async function post(values={},status=200,from=origin){
-   const r=await fetch(url,{method:'POST',headers:{Origin:from},body:new URLSearchParams({...sample,...values})});
-   const data=await r.json();assert.equal(r.status,status,JSON.stringify(data)+log);return data.reference;
- }
- await post({token:'bad'},403);await post({},403,'https://example.invalid');
- await new Promise(r=>setTimeout(r,2100));
- for(const invalid of [{type:'unknown'},{name:' '},{email:'bad'},{message:''},{guests:0},{date:'2030-02-30'},{tour:'unknown'},{extra:'x'}])await post(invalid,422);
- const ref=await post();assert.match(ref,/^TU-\d{4}-[A-F0-9]{10}$/);assert.equal(await post(),ref);
- assert(!fs.existsSync(mail+'/fake'));
- fs.writeFileSync(mail+'/accept','');
- const sql=code=>execFileSync(php,[...args,'-r',"$db=new PDO('sqlite:../private/enquiries.sqlite');"+code],{cwd:root,encoding:'utf8'});
- sql("$db->exec('UPDATE requests SET due=0');");
- execFileSync(php,[...args,mail+'/retry.php']);
- assert(fs.readFileSync(mail+'/fake','utf8').includes('London in 3 Days Tour'));
- const held=await post({website:'bot',message:'honeypot'});
- await post({message:'https://a.invalid https://b.invalid https://c.invalid'});
- await post({message:'Test school',type:'school',tour:''});
- await post({message:'over limit'},429);
- assert.equal(sql("echo $db->query(\"SELECT COUNT(*) FROM requests WHERE state='review'\")->fetchColumn();"),'2');
- assert.equal(sql("echo $db->query(\"SELECT COUNT(*) FROM requests WHERE state='sent' AND mail IS NULL\")->fetchColumn();"),'2');
- const review=(...opts)=>execFileSync(php,[...args,mail+'/review.php',...opts],{encoding:'utf8'});
- assert(review('list').includes(held));assert(review('show',held).includes('honeypot'));
- assert(review('release',held).includes('Queued'));
- console.log('PASS: validation, source, duplicate, outage, retry, review, rate limit and delivery cleanup');
-}
-test().catch(e=>{console.error(e,log.slice(-600));process.exitCode=1}).finally(()=>{server.kill();console.log('Isolated test data:',tmp)});
+'use strict';
+// No Google connections. Real HTTP and SQLite, fake OAuth and Gmail.
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const fs=require('node:fs');
+const {service,openDB,cleanup}=require('../server/enquiries.cjs');
+const {makeSender,mailbox}=require('../server/gmail.cjs');
+const {tours}=require('../site/assets/data/tours.json');
+test('same-origin enquiry, validation, held messages, duplicate, restart and Gmail retry',async t=>{
+  const dir=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'tu-test-'));
+  let store=openDB(dir),now=Date.now(),down=true,success=[],tokens=0;
+  const sender=makeSender({client_id:'test',client_secret:'fake',refresh_token:'fake'},async(url,opts)=>{
+    if(url==='https://oauth2.googleapis.com/token'){
+      tokens++;
+      assert.equal(opts.body.get('grant_type'),'refresh_token');
+      return Response.json({access_token:'mock',expires_in:3600});
+    }
+    assert.equal(url,'https://gmail.googleapis.com/gmail/v1/users/info%40tourope.co.uk/messages/send');
+    assert.equal(opts.headers.Authorization,'Bearer mock');
+    if(down)return new Response('',{status:503});
+    success.push(Buffer.from(JSON.parse(opts.body).raw,'base64url').toString());
+    return Response.json({id:'message'});
+  });
+  function build(){return service({db:store,send:sender,tours,key:'local-test',max:4,clock:()=>now});}
+  const app=build();
+  await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve));
+  t.after(()=>{app.server.close();store.close();fs.unlinkSync(dir+'/tu-node.sqlite');fs.rmdirSync(dir);});
+  const url='http://127.0.0.1:'+app.server.address().port+'/api/enquiry';
+  const token=(await (await fetch(url)).json()).token;
+  const sample={token,type:'tour',name:'Test Guest',email:'guest@example.invalid',tour:'london-in-3-days-tour',
+    guests:'5',date:'2035-09-01',message:'Five guests, please. İzmir'};
+  async function post(overrides={},code=200,origin='https://tourope.co.uk'){
+    const res=await fetch(url,{method:'POST',headers:{Origin:origin,'X-Tourope-IP':'127.0.0.1'},
+      body:new URLSearchParams({...sample,...overrides})});
+    const result=await res.json();
+    assert.equal(res.status,code,JSON.stringify(result));
+    return result.reference;
+  }
+  await post({},422);now+=2500;
+  await post({token:'bad'},403);await post({},403,'https://example.invalid');
+  for (const values of [{name:''},{tour:'unknown'},{type:'constructor'},{email:'guest@local'},
+    {email:'guest@example.invalid\r\nBcc: other@example.invalid'},{guests:'0'},{date:'2031-02-29'},
+    {message:'  '},{to:'attacker@example.invalid'}])await post(values,422);
+  const ref=await post();
+  assert.match(ref,/^TU-\d{4}-[A-F0-9]{10}$/);
+  assert.equal(await post(),ref);
+  await new Promise(r=>setImmediate(r));
+  assert.equal(store.prepare('SELECT state FROM requests').get().state,'pending');
+  down=false;
+  await post({website:'trap',message:'Bot'});
+  await post({message:'https://a.invalid https://b.invalid https://c.invalid'});
+  await post({type:'school',tour:'',message:'School visit'});
+  await post({message:'Rate limit'},429);
+  assert.equal(store.prepare("SELECT count(*) n FROM requests WHERE state='review'").get().n,2);
+  now+=310000;
+  store.close();store=openDB(dir);
+  await build().drain();
+  assert.equal(success.length,2);
+  const mime=success.find(m=>m.includes(ref));
+  assert(mime.includes('From: Tourope UK <'+mailbox+'>\r\nTo: '+mailbox+'\r\nReply-To: guest@example.invalid'));
+  const body=Buffer.from(mime.split('\r\n\r\n')[1],'base64').toString();
+  assert(body.includes('London in 3 Days Tour')&&body.includes('İzmir'));
+  assert.equal(store.prepare("SELECT count(*) n FROM requests WHERE state='sent' AND mail IS NULL").get().n,2);
+  assert.equal(tokens,1);
+  now+=31*86400000;cleanup(store,now);
+  assert.equal(store.prepare('SELECT count(*) n FROM requests').get().n,0);
+});
+test('front end uses the new service',()=>{
+  for(const f of ['site/contact/index.html','tools/enquiry.html'])assert.match(fs.readFileSync(f,'utf8'),/action="\/api\/enquiry"/);
+  assert.equal(fs.readFileSync('src/assets/js/static-forms.js','utf8'),fs.readFileSync('site/assets/js/static-forms.js','utf8'));
+});

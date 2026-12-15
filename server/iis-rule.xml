@@ -1,0 +1,10 @@
+<!-- Merge inside system.webServer/rewrite/rules BEFORE the directory slash rule.
+     Requires ARR proxy and URL Rewrite, plus HTTP_X_TOUROPE_IP on the server allowlist.
+     Use the HTTPS production site only. Never publish the server directory. -->
+<rule name="Tourope private enquiry service" stopProcessing="true">
+  <match url="^api/enquiry$" />
+  <serverVariables>
+    <set name="HTTP_X_TOUROPE_IP" value="{REMOTE_ADDR}" replace="true" />
+  </serverVariables>
+  <action type="Rewrite" url="http://127.0.0.1:8787/api/enquiry" appendQueryString="false" />
+</rule>

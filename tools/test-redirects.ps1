@@ -61,5 +61,5 @@ Assert-Route '/wp-sitemap.xml' "$base/sitemap.xml"
 Assert-Route '/siteyeni/wp-content/uploads/2022/11/our-fleet.pdf' "$base/our-fleet/"
 Assert-Route '/index.php/contact?ref=abc' "$base/contact/?ref=abc"
 Assert-Route '/wp-includes/blocks/list/style.min.css' "$base/assets/wp-includes/blocks/list/style.min.css"
-foreach($p in '/mail/send.php','/index.php/missing-page/','/wp-content/missing.jpg','/search/?s=London','/index.php//example.org','/sitemap.xml'){Assert-Route $p 'pass'}
+foreach($p in '/api/enquiry','/index.php/missing-page/','/wp-content/missing.jpg','/search/?s=London','/index.php//example.org','/sitemap.xml'){Assert-Route $p 'pass'}
 'Offline redirect checks passed'

@@ -6,7 +6,7 @@ const site = process.argv[2] || 'site';
 const tours = JSON.parse(fs.readFileSync(site+'/assets/data/tours.json')).tours;
 const template = fs.readFileSync('tools/enquiry.html','utf8').trim();
 const css = '<link rel="stylesheet" href="/assets/js/enquiry.css">';
-const js = '<script id="static-forms-js" src="/assets/js/static-forms.js?v=5" defer></script>';
+const js = '<script id="static-forms-js" src="/assets/js/static-forms.js?v=7" defer></script>';
 const changes = new Map();
 for (const {url} of [{url:'/contact/'}, ...tours]) {
   const file = site + url + 'index.html';
@@ -29,7 +29,6 @@ for (const {url} of [{url:'/contact/'}, ...tours]) {
   changes.set(file,s);
 }
 for (const [file,s] of changes) fs.writeFileSync(file,s);
-for (const file of ['assets/js/enquiry.css','assets/js/static-forms.js','assets/js/static-tour-filter.js',
-    'mail/config.example.php','mail/enquiries.php','mail/send.php','mail/smtp.php','mail/retry.php','mail/review.php'])
+for (const file of ['assets/js/enquiry.css','assets/js/static-forms.js','assets/js/static-tour-filter.js'])
   fs.copyFileSync('src/'+file,site+'/'+file);
 console.log('Updated '+changes.size+' pages.');

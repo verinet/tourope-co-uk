@@ -29,32 +29,7 @@ Google Analytics (G-V8JJ17LRR4) is kept.
 
 ## Deploying
 
-Use PHP 8.2+ with openssl, mbstring and pdo_sqlite for the central contact form.
-If the service is unavailable the contact page still shows the email address.
-The form is an enquiry service. It never reserves inventory or takes payment.
-
-1. On the host, provision mail/config.php from mail/config.example.php after deployment.
-   Never put real credentials in source, ZIPs or logs. Confirm PHP runs and deny HTTP
-   access to all files in mail except send.php (configure separately on IIS).
-   Set allowed_hosts, authenticated SMTP with TLS or SSL, sender and recipient.
-   Use info@tourope.co.uk as the recipient. Set enquiry_key to a private random value
-   generated once with PHP bin2hex(random_bytes(32)). Set private_dir to an existing
-   absolute directory outside all web roots and releases with service-only permissions.
-   Use a single server with local disk. Check REMOTE_ADDR represents the visitor behind
-   any proxy. Never trust unsigned forwarded headers.
-2. Schedule php mail/retry.php every five minutes as the service account. Monitor
-   nonzero exits. Review flagged enquiries daily using php mail/review.php list,
-   php mail/review.php show REF and php mail/review.php release REF. Use a private
-   terminal. Release queues a request for the next retry. Do not log message bodies.
-   Unsent and held messages expire after 30 days during scheduled cleanup. Sent
-   message bodies are cleared on SMTP acceptance. Inbox retention is separate.
-   References and deduplication hashes expire after 30 days. Rate records last one hour.
-3. Run node tools/test-enquiries.cjs offline and node tools/install-enquiries.cjs
-   after rebuilding static pages. The latter regenerates the contact form and tour links.
-   Test with a controlled mailbox before enabling production. Verify delivery, reply-to,
-   duplicate submission, queue retry, review and failure fallback on the actual host.
-   Check the privacy notice covers enquiry processing and retention before launch.
-4. Submit https://tourope.co.uk/sitemap.xml in Google Search Console.
+Publish only site/ to the web root. Deploy the separate Node.js 24 service following server/README.md. No PHP is required. Run node tools/test-enquiries.cjs before release. Run node tools/install-enquiries.cjs after a static rebuild.
 
 On Nginx (no `.htaccess`), recreate the redirects in `site/.htaccess` in the server config.
 
@@ -64,7 +39,7 @@ On Nginx (no `.htaccess`), recreate the redirects in `site/.htaccess` in the ser
 python -m http.server 8765 --bind 127.0.0.1 --directory site
 ```
 
-Then open http://127.0.0.1:8765/ (forms will show the "error" message locally because there is no PHP).
+Then open http://127.0.0.1:8765/ (the static preview has no enquiry proxy, so the email fallback is shown).
 
 ## Rebuilding
 
@@ -91,7 +66,7 @@ It does not exercise a running server.
 
 Apache uses site/.htaccess. IIS requires URL Rewrite 2.x, an unlocked rewrite
 section and a domain-root application. Confirm those prerequisites and preserve
-any existing server web.config, including PHP handlers and application settings.
+any existing server web.config, including application settings and the enquiry proxy rule.
 Merge rules manually if a web.config already exists on the host. Do not overwrite it.
 For a clean production web root only, set TouropeIisRewriteReady=true on a
 prod build to package the IIS configuration. The current YAML trigger remains uat.
