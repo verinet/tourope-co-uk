@@ -1,0 +1,36 @@
+<section id="enquiry" aria-labelledby="enquiry-title">
+<h2 id="enquiry-title">How can we help?</h2>
+<p>Tell us what you have in mind. We’ll reply by email. This is an enquiry, not a confirmed booking.</p>
+<noscript>Please email us below if JavaScript is disabled.</noscript>
+<form id="tu-form" method="post" action="/mail/send.php">
+<input type="hidden" name="token"><input type="hidden" name="source"><input type="hidden" name="tour">
+<label>What are you planning?
+<select name="type" required>
+<option value="general">General enquiry</option>
+<option value="tour">Private guided tour</option>
+<option value="group">Group travel</option>
+<option value="school">School or educational trip</option>
+<option value="transfer">Airport transfer</option>
+<option value="hotel">Accommodation</option>
+<option value="corporate">Corporate or incentive travel</option>
+<option value="trade">Travel agency or B2B partnership</option>
+<option value="bespoke">Bespoke travel</option>
+</select></label>
+<p id="tu-tour" hidden></p>
+<div class="tu-grid">
+<label>Full name<input name="name" required maxlength="120" autocomplete="name"></label>
+<label>Email address<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+<label>Country (optional)<input name="country" maxlength="80" autocomplete="country-name"></label>
+<label>Phone or WhatsApp (optional)<input name="phone" type="tel" maxlength="40" autocomplete="tel"></label>
+<label hidden>Company or school (optional)<input name="organisation" maxlength="150" autocomplete="organization"></label>
+<label hidden>Preferred date (optional)<input name="date" type="date"></label>
+<label hidden>Guests (optional)<input name="guests" type="number" min="1" max="9999"></label>
+</div>
+<label>Your message<textarea name="message" rows="5" required maxlength="4000" aria-describedby="tu-note"></textarea></label>
+<div aria-hidden="true" class="tu-trap"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<p id="tu-note">Please leave out passport and payment details. We’ll use your information to respond to your enquiry. <a href="/privacy-policy/">Privacy policy</a></p>
+<button type="submit" disabled>Send enquiry</button>
+</form>
+<p id="tu-status" role="status" tabindex="-1" aria-live="polite"></p>
+<p>Prefer email? <a href="mailto:info@tourope.co.uk">info@tourope.co.uk</a></p>
+</section>

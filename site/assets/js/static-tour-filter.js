@@ -67,10 +67,11 @@
     var link = document.createElement("a");
     link.style.cssText = "text-decoration:underline;color:inherit";
     link.textContent = "Ask about " + date;
-    var body = ["Hello Tourope UK,", "", "Could you check availability for my visit?",
-      "Preferred date: " + date, "Tour or destination: " + keywords];
-    if (guests > 0) body.push("Guests: " + guests);
-    link.href = "mailto:info@tourope.co.uk?subject=Tour%20availability&body=" + encodeURIComponent(body.join("\r\n"));
+    const params = new URLSearchParams({type:"tour", keywords:keywords});
+    const parsed = new Date(date);
+    if (!isNaN(parsed)) params.set("date", [parsed.getFullYear(),String(parsed.getMonth()+1).padStart(2,"0"),String(parsed.getDate()).padStart(2,"0")].join("-"));
+    if (guests > 0) params.set("guests",guests);
+    link.href = "/contact/?" + params.toString() + "#enquiry";
     box.appendChild(link);
   }
 

@@ -2,7 +2,7 @@
 
 A static copy of https://tourope.co.uk (previously WordPress + GoTo theme +
 Elementor + Slider Revolution + Contact Form 7). It keeps the same pages, look and
-behaviour, and needs no WordPress or database.
+behaviour, and needs no WordPress. Enquiries use private SQLite storage.
 
 ```
 site/     the website. Upload the contents of this folder to the web root.
@@ -29,22 +29,32 @@ Google Analytics (G-V8JJ17LRR4) is kept.
 
 ## Deploying
 
-Hosting needs **Apache with PHP 7.4+** (openssl + mbstring), which normal
-cPanel/DirectAdmin hosting has. Without PHP the site still works; only the two
-forms can't send.
+Use PHP 8.2+ with openssl, mbstring and pdo_sqlite for the central contact form.
+If the service is unavailable the contact page still shows the email address.
+The form is an enquiry service. It never reserves inventory or takes payment.
 
-1. Fill in `site/mail/config.php` (and `src/mail/config.php`, so a rebuild keeps it).
-   Both are git-ignored so the password never reaches GitHub; on a fresh clone,
-   copy `mail/config.example.php` to `mail/config.php` in `src/` and `site/` first:
-   SMTP host, port, `tls`/`ssl`, username, password, `from_email`, and `to`
-   (who receives enquiries). `mail/.htaccess` blocks web access to this file.
-2. Upload everything inside `site/` (including the hidden `.htaccess` files) to the web root.
-   Once SSL is active, uncomment the "Force https" rule in `site/.htaccess`.
-   Testing on a staging domain first? Add that host to `allowed_hosts` in `mail/config.php`.
-3. Test: send the Contact form and one "Book this tour" form. If it fails, set
-   `'debug' => true` in `config.php` temporarily to see the SMTP error in the
-   browser's network tab, then set it back to `false`.
-4. Submit `https://tourope.co.uk/sitemap.xml` in Google Search Console.
+1. On the host, provision mail/config.php from mail/config.example.php after deployment.
+   Never put real credentials in source, ZIPs or logs. Confirm PHP runs and deny HTTP
+   access to all files in mail except send.php (configure separately on IIS).
+   Set allowed_hosts, authenticated SMTP with TLS or SSL, sender and recipient.
+   Use info@tourope.co.uk as the recipient. Set enquiry_key to a private random value
+   generated once with PHP bin2hex(random_bytes(32)). Set private_dir to an existing
+   absolute directory outside all web roots and releases with service-only permissions.
+   Use a single server with local disk. Check REMOTE_ADDR represents the visitor behind
+   any proxy. Never trust unsigned forwarded headers.
+2. Schedule php mail/retry.php every five minutes as the service account. Monitor
+   nonzero exits. Review flagged enquiries daily using php mail/review.php list,
+   php mail/review.php show REF and php mail/review.php release REF. Use a private
+   terminal. Release queues a request for the next retry. Do not log message bodies.
+   Unsent and held messages expire after 30 days during scheduled cleanup. Sent
+   message bodies are cleared on SMTP acceptance. Inbox retention is separate.
+   References and deduplication hashes expire after 30 days. Rate records last one hour.
+3. Run node tools/test-enquiries.cjs offline and node tools/install-enquiries.cjs
+   after rebuilding static pages. The latter regenerates the contact form and tour links.
+   Test with a controlled mailbox before enabling production. Verify delivery, reply-to,
+   duplicate submission, queue retry, review and failure fallback on the actual host.
+   Check the privacy notice covers enquiry processing and retention before launch.
+4. Submit https://tourope.co.uk/sitemap.xml in Google Search Console.
 
 On Nginx (no `.htaccess`), recreate the redirects in `site/.htaccess` in the server config.
 

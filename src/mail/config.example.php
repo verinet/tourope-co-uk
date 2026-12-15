@@ -1,10 +1,12 @@
 <?php
 /*
- * Mail settings for the website forms (Contact page + "Book this tour").
+ * Mail settings for the website forms (central enquiry form).
  * Fill in the SMTP details below. This file is blocked from web access by
  * mail/.htaccess — never link to it.
  */
 return [
+    'private_dir' => '', // Absolute path outside the web root, writable only by the mail service
+    'enquiry_key' => '', // 32 random bytes in hex, keep private
     // ---- SMTP server -------------------------------------------------------
     'smtp_host'     => 'smtp.example.com',   // e.g. smtp.gmail.com, mail.tourope.co.uk
     'smtp_port'     => 587,                  // 587 = STARTTLS, 465 = SSL, 25 = plain
@@ -23,6 +25,4 @@ return [
     'allowed_hosts' => ['tourope.co.uk', 'www.tourope.co.uk', 'localhost', '127.0.0.1'],
     'max_per_hour'  => 10,                   // submissions allowed per visitor IP per hour
 
-    // Set to true only while testing: failures then return the SMTP error text.
-    'debug'         => false,
-];
+ ];

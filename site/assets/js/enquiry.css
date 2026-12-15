@@ -1,0 +1,14 @@
+#enquiry {color:#19354e;line-height:1.55;scroll-margin-top:100px}
+#enquiry [hidden]{display:none!important}
+#enquiry label{display:block;font-size:15px;font-weight:600;margin:0 0 16px}
+#enquiry input,#enquiry select,#enquiry textarea{display:block;box-sizing:border-box;width:100%;margin:6px 0 0;border:1px solid #879dac;padding:11px;border-radius:5px;color:#142d44;background:white;font-weight:400;font-size:16px;line-height:1.4;height:auto;min-height:46px}
+#enquiry textarea{min-height:135px;resize:vertical}
+#enquiry .tu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));column-gap:16px}
+#enquiry .tu-trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+#enquiry a{text-decoration:underline;color:#154f78}
+#enquiry button,.tour-book-form a.tu-link{display:block;width:100%;border:0;border-radius:5px;background:#153b70;color:white;text-align:center;line-height:1.45;padding:14px 12px;font-size:16px;font-weight:600;cursor:pointer}
+#enquiry button:disabled{opacity:.6;cursor:wait}
+#enquiry :focus-visible,.tour-book-form a.tu-link:focus-visible{outline:3px solid #c56b00;outline-offset:3px}
+#tu-status:not(:empty),#tu-tour{padding:14px;background:#edf5fa;border-left:4px solid #153b70;overflow-wrap:anywhere}
+#tu-note{font-size:14px}
+.tour-book-form .tu-note{font-size:14px;line-height:1.5;margin:12px 0 0;text-align:center}
