@@ -176,6 +176,8 @@ def clean_html(s, out_path):
     for rx in ABS_BLOCKS:
         s = rx.sub(lambda m: rewrite(m.group(0), absolute=True), s)
     s = rewrite(s)
+    s = s.replace("/assets/themes/goto/js/slim-menu-modified.js", "/assets/js/mobile.js")
+    s = s.replace("</head>", '<link rel="stylesheet" href="/assets/js/mobile.css"></head>', 1)
     s = LINK_FIX_RE.sub(lambda m: m.group(1) + LINK_FIX[m.group(2)] + m.group(3), s)
     return s
 

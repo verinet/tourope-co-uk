@@ -1,0 +1,52 @@
+/* Only active on narrow layouts, including after an orientation change. */
+.tu-enquire,.tu-filters,.tu-close-row,
+.theme-primary-menu .tu-close-row,.theme-primary-menu button.menu-icon-arrow,
+button.menu-collapse-btn {display:none}
+@media (max-width:991px) {
+  #theme-menu-layout .theme-logo .logo {display:flex;align-items:center;height:64px}
+  #theme-menu-layout .theme-logo img {display:block!important;width:auto;max-height:60px;max-width:48vw;object-fit:contain}
+  #theme-menu-layout .theme-logo img.custom-logo-mobile {display:none!important}
+  #theme-menu-layout button.menu-collapse-btn {display:flex;align-items:center;justify-content:center;width:44px;height:44px;right:8px;top:calc(50% - 22px);border:none;background:transparent;padding:8px}
+  #theme-menu-layout #theme-search-btn {width:44px;height:44px;top:calc(50% - 22px);right:54px}
+  .theme-primary-menu .tu-close-row {display:block}
+  .theme-primary-menu .tu-close {text-align:right;padding:14px 18px;width:100%;color:#153b70;font-weight:600;font-size:16px;background:#eef4fb;border:none}
+  .theme-primary-menu button.menu-icon-arrow {display:flex;border:none;background:none;margin:0;height:46px;width:46px}
+  .theme-primary-menu ul[hidden],.tu-ready .tl-sidebar-title,.tu-ready #tl-filter-form[hidden],
+  #tl-filter-form[hidden]+.tu-filters {display:none!important}
+  .theme-primary-menu li a {min-height:46px;line-height:24px;padding:11px 15px;font-size:16px}
+  .theme-primary-menu.collapsed {overscroll-behavior:contain;max-width:360px;padding-bottom:env(safe-area-inset-bottom)}
+  #page-header-parallax.page-header {height:auto!important;min-height:170px;padding:35px 0;display:flex;align-items:center;background-size:cover}
+  #page-header-parallax .container {height:auto}
+  #page-header-parallax .page-title {font-size:clamp(24px,5vw,32px);overflow-wrap:anywhere}
+  #page-header-parallax .container,#page-header-parallax .container * {color:#fff!important;text-shadow:0 1px 5px #001831}
+  #page-header-parallax.page-header {box-shadow:inset 0 0 0 100vmax rgba(5,25,51,.45)}
+  #place-search-wd input,#tl-filter-form input[type=text],#tl-dropdown-sortby,#theme-search-form input {font-size:16px;min-height:44px}
+  #place-search-wd input::placeholder {color:#d3ddee;opacity:1}
+  .tu-ready .tu-filters,.tour-title-box .tu-enquire {display:block;background:#153b70;color:#fff;line-height:1.4;font-weight:600;font-size:16px;border-radius:5px;border:0;padding:13px 15px;width:100%;text-align:center;clear:both;scroll-margin-top:84px}
+  .tour-title-box .tu-enquire {line-height:1.4!important;margin-top:14px;max-width:340px;height:auto!important}
+  .single-ht_tour .tour-title-box {width:100%;flex-direction:column;align-items:flex-start}
+  .tour-title-box .tour-title {max-width:100%}
+  #tl-filter-form label {min-height:36px;line-height:1.5}
+  #tl-dropdown-sortby {max-width:100%}
+  .tour-table-info,.tour-section table,.entry-content table {overflow-wrap:anywhere;max-width:100%}
+  .tour-section iframe,.entry-content iframe,.elementor-widget-container iframe {max-width:100%}
+  .tour-title,.tl-content,.entry-summary,.elementor-text-editor {overflow-wrap:anywhere}
+  #tl-list,.tour-section,#tu-form {scroll-margin-top:84px}
+  .theme-primary-menu :focus-visible,.tu-enquire:focus-visible,.tu-filters:focus-visible {outline:3px solid #dc7800;outline-offset:-3px}
+}
+@media (max-width:767px) {
+  #place-search-wd [type=submit] {width:100%}
+  #place-search-wd .place-search-spn + .place-search-spn {margin-top:14px}
+  #place-search-wd .place-search-spn {width:100%}
+  .main-tour-list .tour-list-sidebar {margin-bottom:18px}
+  .main-tour-list {padding-top:24px}
+  .tour-title-box .tu-enquire {max-width:none}
+  .ht-pagination li .page-numbers {min-width:36px;min-height:40px}
+}
+
+@media (min-width:992px) { .tour-title-box .tu-enquire,.theme-primary-menu .tu-close-row,button.menu-collapse-btn {display:none!important} }
+@media (min-width:768px) and (max-width:991px) {
+ #place-search-wd {display:grid;grid-template-columns:1fr 1fr;gap:16px}
+ #place-search-wd .place-search-spn {max-width:none;width:100%;margin:0;align-self:end}
+ #place-search-wd [type=submit] {width:100%}
+}
