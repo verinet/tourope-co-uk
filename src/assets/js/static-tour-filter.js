@@ -12,7 +12,7 @@
 
   var ENDPOINT = "/__static/ajax";
   var PER_PAGE = 10;
-  var NOTHING = '<p class="no-post-founds">Sorry, nothing found</p>';
+  var NOTHING = '<p class="no-post-founds">No tours match these filters. Try fewer filters or <a href="/contact/">contact us</a>.</p>';
   var dataPromise = null;
 
   function loadData() {
@@ -38,8 +38,40 @@
     return out;
   }
 
-  function safeDecode(v) {
-    try { return decodeURIComponent(String(v)); } catch (e) { return String(v); }
+  // The catalogue contains tour descriptions, not departure inventory.
+  // TinyDatePicker writes M/D/YYYY. Preserve other formats if ambiguous.
+  function readableDate(value) {
+    var us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);
+    var iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!us && !iso) return value;
+    var parts = us ? [+us[3], +us[1], +us[2]] : [+iso[1], +iso[2], +iso[3]];
+    var d = new Date(parts[0], parts[1]-1, parts[2]);
+    if (d.getFullYear() !== parts[0] || d.getMonth()+1 !== parts[1] || d.getDate() !== parts[2]) return value;
+    return d.toLocaleDateString("en-GB", {day:"numeric", month:"long", year:"numeric"});
+  }
+  function showPreference(date, keywords, guests) {
+    var box = document.getElementById("tour-preference");
+    if (!box) {
+      box = document.createElement("aside");
+      box.id = "tour-preference";
+      box.setAttribute("role", "status");
+      box.style.cssText = "clear:both;padding:14px 16px;margin:12px 0 20px;border-left:3px solid #153b70;background:#eff5fc;color:#163559;line-height:1.6;overflow-wrap:anywhere";
+      var list = document.getElementById("tl-list");
+      list.parentNode.insertBefore(box, list);
+    }
+    box.hidden = !date;
+    box.textContent = "";
+    if (!date) return;
+    date = readableDate(date);
+    box.appendChild(document.createTextNode("These results do not show live availability. "));
+    var link = document.createElement("a");
+    link.style.cssText = "text-decoration:underline;color:inherit";
+    link.textContent = "Ask about " + date;
+    var body = ["Hello Tourope UK,", "", "Could you check availability for my visit?",
+      "Preferred date: " + date, "Tour or destination: " + keywords];
+    if (guests > 0) body.push("Guests: " + guests);
+    link.href = "mailto:info@tourope.co.uk?subject=Tour%20availability&body=" + encodeURIComponent(body.join("\r\n"));
+    box.appendChild(link);
   }
 
   /* WordPress paginate_links(): end_size 1, mid_size 2 */
@@ -82,19 +114,18 @@
     });
 
     var view = f.view_type === "grid" ? "grid" : "list";
-    var keywords = safeDecode(f.keywords || "").toLowerCase().trim();
-    var date = safeDecode(f.date || "").trim();
+    var keywords = String(f.keywords || "").toLowerCase().trim();
+    var date = String(f.date || "").trim();
     var minD = parseFloat(f.min_days), maxD = parseFloat(f.max_days);
     var minP = parseFloat(f.min_price), maxP = parseFloat(f.max_price);
     var avail = parseInt(f.avaibility, 10) || 0; // "avaibility" is the theme's spelling
 
+    showPreference(date, String(f.keywords || "").trim(), avail);
     var rows = data.tours.filter(function (t) {
       // The theme matched the keywords as one phrase against the tour title or one of
       // its destination names (SQL LIKE '%…%')
       if (keywords && t.title.toLowerCase().indexOf(keywords) === -1 &&
           !t.dests.some(function (d) { return (data.destinations[d] || "").toLowerCase().indexOf(keywords) !== -1; })) return false;
-      // The live site had no departure dates configured, so any date matched nothing.
-      if (date && !data.date_filter_matches) return false;
       if (!isNaN(minD) && t.days < minD) return false;
       if (!isNaN(maxD) && t.days > maxD) return false;
       if (avail > 0 && t.avail < avail) return false;
@@ -165,7 +196,8 @@
     loadData().then(function (data) {
       finish(JSON.stringify(filter(data, fields)), true);
     }).catch(function () {
-      finish(JSON.stringify({ status: 500, message: NOTHING, found: 0 }), false);
+      dataPromise = null;
+      finish(JSON.stringify({ status: 500, message: "Unable to load tours. Please reload this page.", found: 0 }), false);
     });
   };
 
@@ -175,7 +207,12 @@
   document.addEventListener("DOMContentLoaded", function () {
     setTimeout(function () {
       var form = document.getElementById("tl-filter-form");
-      if (!form || !location.search) return;
+      if (!form) return;
+      var dateField = document.getElementById("tour-list-date-field");
+      dateField.setAttribute("aria-label", "Preferred date");
+      dateField.placeholder = "Any date";
+      document.querySelector("#filter-by-date .tl-block-title").textContent = "Preferred date";
+      if (!location.search) return;
       var q = new URLSearchParams(location.search);
       var touched = false;
       var set = function (id, v) { var el = document.getElementById(id); if (el && v !== null && v !== "") { el.value = v; touched = true; } };
@@ -204,7 +241,14 @@
       }
       if (touched) {
         var submit = document.getElementById("tl-form-submit");
-        if (submit) submit.click();
+        if (submit) {
+          submit.click();
+          if (window.matchMedia("(max-width: 767px)").matches) {
+            var results = document.getElementById("tour-list-content");
+            results.style.scrollMarginTop = "88px";
+            results.scrollIntoView({block:"start", behavior:"instant"});
+          }
+        }
       }
     }, 0);
   });

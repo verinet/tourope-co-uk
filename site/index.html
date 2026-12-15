@@ -4,6 +4,14 @@
 
 <head itemscope="itemscope" itemtype="https://schema.org/WebSite" >
 	<meta charset="UTF-8">
+    <script>
+    (function () {
+      var query = new URLSearchParams(location.search);
+      if (location.pathname === "/" && (query.get("s") || "").trim()) {
+        location.replace("/search/?" + query.toString());
+      }
+    })();
+    </script>
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name='robots' content='index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' />
 
@@ -536,7 +544,7 @@ gtag("config", "G-V8JJ17LRR4");
                     </label>
                 </div>
                 <div class="place-search-spn">
-                    <h5>When</h5>
+                    <h5>Preferred date</h5>
                     <label for="place-search-time" class="goto-icon-calendar-3">
                         <input id="place-search-time" type="text" placeholder="Anytime" name="start_date">
                     </label>
